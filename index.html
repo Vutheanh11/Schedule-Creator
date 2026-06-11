@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lịch Trình Tuần</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3250;
+      --accent: #6c63ff;
+      --accent2: #a78bfa;
+      --text: #e2e8f0;
+      --text-muted: #8892b0;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #3b82f6;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent2);
+    }
+
+    .logo svg { width: 28px; height: 28px; }
+
+    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* ── Buttons ── */
+    .btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #5a52e0; transform: translateY(-1px); box-shadow: 0 4px 14px rgba(108,99,255,.4); }
+
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent2); }
+
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #dc2626; }
+
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #059669; }
+
+    .btn-sm { padding: 4px 10px; font-size: 0.75rem; }
+
+    /* ── Week nav ── */
+    .week-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 16px 24px 0;
+    }
+
+    .week-label {
+      font-size: 1rem;
+      font-weight: 600;
+      min-width: 220px;
+      text-align: center;
+      color: var(--accent2);
+    }
+
+    .nav-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 14px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: all .2s;
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent2); }
+
+    /* ── Grid ── */
+    .schedule-wrapper {
+      padding: 16px 24px 40px;
+      overflow-x: auto;
+    }
+
+    .grid-container {
+      display: grid;
+      grid-template-columns: 64px repeat(7, 1fr);
+      min-width: 700px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    /* column headers */
+    .col-header {
+      background: var(--surface);
+      padding: 12px 8px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 0.8rem;
+      letter-spacing: .5px;
+    }
+
+    .col-header.time-col { background: transparent; }
+
+    .col-header .day-name { color: var(--text-muted); text-transform: uppercase; font-size: .7rem; }
+    .col-header .day-num {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 2px;
+    }
+    .col-header.today .day-num {
+      background: var(--accent);
+      color: #fff;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 2px auto 0;
+    }
+
+    /* time rows */
+    .time-label {
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: .7rem;
+      text-align: right;
+      padding: 0 8px;
+      height: 56px;
+      display: flex;
+      align-items: flex-start;
+      padding-top: 4px;
+      border-bottom: 1px solid var(--border);
+      user-select: none;
+    }
+
+    .cell {
+      position: relative;
+      border-left: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      height: 56px;
+      cursor: pointer;
+      transition: background .15s;
+    }
+
+    .cell:hover { background: rgba(108,99,255,.06); }
+    .cell.half-mark::before {
+      content: '';
+      position: absolute;
+      left: 0; right: 0;
+      top: 50%;
+      border-top: 1px dashed rgba(255,255,255,.05);
+    }
+
+    /* ── Event chips ── */
+    .event {
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: .72rem;
+      font-weight: 600;
+      overflow: hidden;
+      cursor: pointer;
+      z-index: 2;
+      line-height: 1.3;
+      box-shadow: 0 2px 6px rgba(0,0,0,.3);
+      transition: transform .15s, box-shadow .15s;
+    }
+
+    .event:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+
+    .event .evt-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .event .evt-time { opacity: .8; font-size: .65rem; }
+
+    /* ── Modal ── */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.6);
+      backdrop-filter: blur(4px);
+      z-index: 500;
+      align-items: center;
+      justify-content: center;
+    }
+    .overlay.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: min(480px, 95vw);
+      padding: 28px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.5);
+      animation: pop .2s ease;
+    }
+    @keyframes pop { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    .modal h2 { font-size: 1.1rem; margin-bottom: 20px; color: var(--accent2); }
+
+    .form-row { margin-bottom: 14px; }
+    .form-row label { display: block; font-size: .8rem; color: var(--text-muted); margin-bottom: 5px; font-weight: 600; }
+
+    .form-row input,
+    .form-row select,
+    .form-row textarea {
+      width: 100%;
+      padding: 9px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: .875rem;
+      outline: none;
+      transition: border-color .2s;
+      font-family: inherit;
+    }
+
+    .form-row input:focus,
+    .form-row select:focus,
+    .form-row textarea:focus { border-color: var(--accent); }
+
+    .form-row textarea { resize: vertical; min-height: 64px; }
+
+    .time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .color-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .color-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 3px solid transparent;
+      transition: transform .15s, border-color .15s;
+    }
+    .color-dot:hover { transform: scale(1.15); }
+    .color-dot.selected { border-color: #fff; transform: scale(1.1); }
+
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
+
+    /* ── Repeat badge ── */
+    .repeat-options { display: flex; gap: 8px; flex-wrap: wrap; }
+    .repeat-chip {
+      padding: 5px 12px;
+      border-radius: 20px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: .75rem;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .repeat-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* ── Auto generate panel ── */
+    .auto-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin: 0 24px 16px;
+      padding: 20px;
+    }
+    .auto-panel h3 { font-size: .95rem; color: var(--accent2); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+
+    .task-input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .task-input-row input {
+      flex: 1;
+      padding: 8px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: .875rem;
+      outline: none;
+    }
+    .task-input-row input:focus { border-color: var(--accent); }
+
+    .task-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .task-tag {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 10px;
+      font-size: .78rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .task-tag .rm { cursor: pointer; color: var(--text-muted); font-weight: 700; }
+    .task-tag .rm:hover { color: var(--danger); }
+
+    .auto-settings { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .auto-settings label { font-size: .75rem; color: var(--text-muted); display: block; margin-bottom: 4px; font-weight: 600; }
+    .auto-settings input, .auto-settings select {
+      width: 100%;
+      padding: 7px 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: .8rem;
+      outline: none;
+    }
+    .auto-settings input:focus, .auto-settings select:focus { border-color: var(--accent); }
+
+    /* ── Toast ── */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 999;
+    }
+    .toast {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: .875rem;
+      box-shadow: 0 8px 24px rgba(0,0,0,.3);
+      animation: slideIn .3s ease;
+      max-width: 300px;
+    }
+    .toast.success { border-left-color: var(--success); }
+    .toast.error { border-left-color: var(--danger); }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    /* ── Stats bar ── */
+    .stats-bar {
+      display: flex;
+      gap: 20px;
+      padding: 12px 24px;
+      flex-wrap: wrap;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: .85rem;
+    }
+    .stat-num { font-size: 1.4rem; font-weight: 800; color: var(--accent2); }
+    .stat-label { color: var(--text-muted); font-size: .75rem; }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      header { padding: 12px 16px; }
+      .schedule-wrapper { padding: 12px 12px 40px; }
+      .auto-settings { grid-template-columns: 1fr 1fr; }
+      .auto-panel, .stats-bar { margin-left: 12px; margin-right: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="18" rx="2"/>
+      <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+      <line x1="3" y1="10" x2="21" y2="10"/>
+    </svg>
+    Lịch Trình Tuần
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-secondary" id="toggleAutoBtn">✨ Tạo Tự Động</button>
+    <button class="btn btn-primary" id="addEventBtn">+ Thêm Sự Kiện</button>
+    <button class="btn btn-secondary" id="exportJsonBtn">⬇ Xuất JSON</button>
+    <label class="btn btn-secondary" id="importJsonLabel" style="cursor:pointer">⬆ Nhập JSON
+      <input type="file" id="importJsonInput" accept=".json" style="display:none" />
+    </label>
+    <button class="btn btn-secondary" id="clearWeekBtn">🗑 Xóa Tuần</button>
+  </div>
+</header>
+
+<!-- Auto generate panel (hidden by default) -->
+<div class="auto-panel" id="autoPanel" style="display:none">
+  <h3>✨ Tạo Lịch Tự Động</h3>
+  <div class="task-input-row">
+    <input type="text" id="taskInput" placeholder="Nhập công việc (VD: Học toán, Tập gym, Đọc sách…)" />
+    <button class="btn btn-secondary btn-sm" id="addTaskBtn">+ Thêm</button>
+  </div>
+  <div class="task-list" id="taskList"></div>
+  <div class="auto-settings">
+    <div>
+      <label>Giờ bắt đầu</label>
+      <input type="time" id="autoStart" value="07:00" />
+    </div>
+    <div>
+      <label>Giờ kết thúc</label>
+      <input type="time" id="autoEnd" value="22:00" />
+    </div>
+    <div>
+      <label>Thời lượng / việc</label>
+      <select id="autoDuration">
+        <option value="30">30 phút</option>
+        <option value="60" selected>1 tiếng</option>
+        <option value="90">1.5 tiếng</option>
+        <option value="120">2 tiếng</option>
+      </select>
+    </div>
+    <div>
+      <label>Giải lao (phút)</label>
+      <input type="number" id="autoBreak" value="15" min="0" max="60" />
+    </div>
+    <div>
+      <label>Áp dụng các ngày</label>
+      <select id="autoDays">
+        <option value="all">Cả tuần (T2–CN)</option>
+        <option value="weekday">Ngày thường (T2–T6)</option>
+        <option value="weekend">Cuối tuần (T7–CN)</option>
+      </select>
+    </div>
+    <div>
+      <label>Phân phối</label>
+      <select id="autoDistribute">
+        <option value="spread">Rải đều</option>
+        <option value="morning">Buổi sáng trước</option>
+        <option value="afternoon">Buổi chiều trước</option>
+      </select>
+    </div>
+  </div>
+  <button class="btn btn-success" id="generateBtn">⚡ Tạo Lịch Ngay</button>
+</div>
+
+<!-- Stats -->
+<div class="stats-bar" id="statsBar"></div>
+
+<!-- Week navigation -->
+<div class="week-nav">
+  <button class="nav-btn" id="prevWeekBtn">◀</button>
+  <div class="week-label" id="weekLabel"></div>
+  <button class="nav-btn" id="nextWeekBtn">▶</button>
+  <button class="nav-btn" id="todayBtn" style="font-size:.8rem;padding:6px 12px">Hôm nay</button>
+</div>
+
+<!-- Schedule grid -->
+<div class="schedule-wrapper">
+  <div class="grid-container" id="grid"></div>
+</div>
+
+<!-- Event Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="modalTitle">Thêm Sự Kiện</h2>
+    <div class="form-row">
+      <label>Tên sự kiện *</label>
+      <input type="text" id="evtTitle" placeholder="VD: Học lập trình, Tập gym…" />
+    </div>
+    <div class="form-row time-row">
+      <div>
+        <label>Bắt đầu *</label>
+        <input type="time" id="evtStart" value="08:00" />
+      </div>
+      <div>
+        <label>Kết thúc *</label>
+        <input type="time" id="evtEnd" value="09:00" />
+      </div>
+    </div>
+    <div class="form-row">
+      <label>Ngày *</label>
+      <select id="evtDay">
+        <option value="0">Thứ 2</option>
+        <option value="1">Thứ 3</option>
+        <option value="2">Thứ 4</option>
+        <option value="3">Thứ 5</option>
+        <option value="4">Thứ 6</option>
+        <option value="5">Thứ 7</option>
+        <option value="6">Chủ Nhật</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>Lặp lại</label>
+      <div class="repeat-options" id="repeatOptions">
+        <div class="repeat-chip active" data-val="none">Không</div>
+        <div class="repeat-chip" data-val="weekly">Mỗi tuần</div>
+        <div class="repeat-chip" data-val="weekday">Ngày thường</div>
+        <div class="repeat-chip" data-val="daily">Hàng ngày</div>
+      </div>
+    </div>
+    <div class="form-row">
+      <label>Ghi chú</label>
+      <textarea id="evtNote" placeholder="Mô tả thêm…"></textarea>
+    </div>
+    <div class="form-row">
+      <label>Màu sắc</label>
+      <div class="color-picker" id="colorPicker"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="cancelBtn">Hủy</button>
+      <button class="btn btn-danger btn-sm" id="deleteEvtBtn" style="display:none">Xóa</button>
+      <button class="btn btn-primary" id="saveEvtBtn">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+/* ===== CONFIG ===== */
+const HOURS_START = 5;
+const HOURS_END   = 23;
+const DAYS_VI = ['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','Chủ Nhật'];
+const COLORS = [
+  {bg:'#6c63ff',text:'#fff'},
+  {bg:'#3b82f6',text:'#fff'},
+  {bg:'#10b981',text:'#fff'},
+  {bg:'#f59e0b',text:'#000'},
+  {bg:'#ef4444',text:'#fff'},
+  {bg:'#ec4899',text:'#fff'},
+  {bg:'#14b8a6',text:'#fff'},
+  {bg:'#8b5cf6',text:'#fff'},
+  {bg:'#f97316',text:'#fff'},
+  {bg:'#64748b',text:'#fff'},
+];
+
+/* ===== STATE ===== */
+let events = [];
+let weekOffset = 0;
+let editingId = null;
+let selectedColor = 0;
+let selectedRepeat = 'none';
+let autoTasks = [];
+
+/* ===== CONFIG ===== */
+const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+  ? 'http://localhost:3000'
+  : 'https://schedule-creator-backend.onrender.com'; // ← cập nhật sau khi deploy
+
+const $ = id => document.getElementById(id);
+
+function getToken() {
+  return localStorage.getItem('sc_token') || sessionStorage.getItem('sc_token');
+}
+
+async function api(method, path, body) {
+  const token = getToken();
+  const opts  = {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  };
+  if (body !== undefined) opts.body = JSON.stringify(body);
+  const res  = await fetch(API_BASE + '/api' + path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) {
+    localStorage.removeItem('sc_token');
+    sessionStorage.removeItem('sc_token');
+    window.location.replace('login.html');
+    throw new Error('Unauthorized');
+  }
+  if (!res.ok) throw new Error(data.error || 'Lỗi server');
+  return data;
+}
+
+function normalize(e) {
+  return { ...e, id: (e._id || e.id)?.toString() };
+}
+
+async function loadEvents() {
+  try {
+    const data = await api('GET', '/events');
+    events = data.map(normalize);
+  } catch (err) {
+    if (err.message !== 'Unauthorized') toast('Không thể tải sự kiện: ' + err.message, 'error');
+  }
+}
+
+/* ===== UTILS ===== */
+const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+function getWeekDates(offset = 0) {
+  const now = new Date();
+  const day = now.getDay(); // 0=Sun
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - (day === 0 ? 6 : day - 1) + offset * 7);
+  return Array.from({length:7}, (_,i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    return d;
+  });
+}
+
+function dateKey(date) {
+  return date.toISOString().slice(0,10);
+}
+
+function toMinutes(timeStr) {
+  const [h,m] = timeStr.split(':').map(Number);
+  return h*60 + m;
+}
+
+function fromMinutes(mins) {
+  const h = Math.floor(mins/60).toString().padStart(2,'0');
+  const m = (mins%60).toString().padStart(2,'0');
+  return `${h}:${m}`;
+}
+
+/* ===== JSON EXPORT / IMPORT ===== */
+function buildExportPayload() {
+  const dates = getWeekDates(weekOffset);
+  const fmt = d => d.toLocaleDateString('vi-VN', {day:'2-digit',month:'2-digit',year:'numeric'});
+  return {
+    exportedAt: new Date().toISOString(),
+    appVersion: '1.0',
+    viewedWeek: `${fmt(dates[0])} – ${fmt(dates[6])}`,
+    totalEvents: events.length,
+    colorMap: COLORS.map((c, i) => ({ index: i, hex: c.bg })),
+    events: events.map(e => ({
+      id:        e.id,
+      title:     e.title,
+      date:      e.date || null,
+      dayOfWeek: e.dayIndex != null ? DAYS_VI[e.dayIndex] : null,
+      startTime: e.start,
+      endTime:   e.end,
+      durationMinutes: toMinutes(e.end) - toMinutes(e.start),
+      repeat:    e.repeat || 'none',
+      color:     COLORS[e.color ?? 0].bg,
+      note:      e.note || '',
+      autoGenerated: !!e.autoGen,
+    })),
+  };
+}
+
+function exportJSON(autoDownload = false) {
+  const payload = buildExportPayload();
+  const json = JSON.stringify(payload, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const ts   = new Date().toISOString().slice(0,10);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `schedule_${ts}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  if (!autoDownload) toast('Đã xuất file JSON thành công!');
+}
+
+async function importJSON(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      const raw  = Array.isArray(data) ? data : (data.events || []);
+      if (!raw.length) { toast('File JSON không có sự kiện nào', 'error'); return; }
+
+      const toImport = raw.map(ev => {
+        const colorIdx = COLORS.findIndex(c => c.bg === ev.color);
+        const dayIdx   = ev.dayOfWeek ? DAYS_VI.indexOf(ev.dayOfWeek) : (ev.dayIndex ?? 0);
+        return {
+          title:    ev.title || 'Không có tên',
+          date:     ev.date || null,
+          dayIndex: dayIdx >= 0 ? dayIdx : 0,
+          start:    ev.startTime || ev.start || '08:00',
+          end:      ev.endTime   || ev.end   || '09:00',
+          repeat:   ev.repeat || 'none',
+          color:    colorIdx >= 0 ? colorIdx : 0,
+          note:     ev.note || '',
+          autoGen:  !!ev.autoGenerated,
+        };
+      });
+
+      if (!confirm(`Nhập ${toImport.length} sự kiện vào lịch?`)) return;
+      const created = await api('POST', '/events/batch', { events: toImport });
+      events.push(...created.map(normalize));
+      render();
+      toast(`Đã nhập ${created.length} sự kiện`);
+    } catch (err) {
+      toast('Lỗi: ' + err.message, 'error');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function toast(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  $('toastContainer').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+/* ===== RENDER ===== */
+function render() {
+  const dates = getWeekDates(weekOffset);
+  const today = dateKey(new Date());
+
+  // Week label
+  const fmt = d => d.toLocaleDateString('vi-VN', {day:'2-digit',month:'2-digit'});
+  $('weekLabel').textContent = `${fmt(dates[0])} – ${fmt(dates[6])} năm ${dates[0].getFullYear()}`;
+
+  // Build grid
+  const grid = $('grid');
+  grid.innerHTML = '';
+
+  // Header row
+  const timeHead = document.createElement('div');
+  timeHead.className = 'col-header time-col';
+  grid.appendChild(timeHead);
+
+  dates.forEach((d, i) => {
+    const h = document.createElement('div');
+    h.className = 'col-header' + (dateKey(d) === today ? ' today' : '');
+    const dayNum = document.createElement('div');
+    dayNum.className = 'day-num';
+    dayNum.textContent = d.getDate();
+    const dayName = document.createElement('div');
+    dayName.className = 'day-name';
+    dayName.textContent = DAYS_VI[i];
+    h.appendChild(dayName);
+    h.appendChild(dayNum);
+    grid.appendChild(h);
+  });
+
+  // Time slots
+  for (let h = HOURS_START; h < HOURS_END; h++) {
+    const timeLabel = document.createElement('div');
+    timeLabel.className = 'time-label';
+    timeLabel.textContent = `${h.toString().padStart(2,'0')}:00`;
+    grid.appendChild(timeLabel);
+
+    dates.forEach((d, dayIdx) => {
+      const cell = document.createElement('div');
+      cell.className = 'cell half-mark';
+      cell.dataset.day = dayIdx;
+      cell.dataset.date = dateKey(d);
+      cell.dataset.hour = h;
+      cell.addEventListener('click', () => openModal(null, dayIdx, h));
+      grid.appendChild(cell);
+    });
+  }
+
+  // Place events
+  const totalHours = HOURS_END - HOURS_START;
+  const cellHeight = 56; // px per hour
+
+  events.forEach(evt => {
+    const evtDates = getEventDates(evt, dates);
+    evtDates.forEach(dayIdx => {
+      const cell = grid.querySelector(`.cell[data-day="${dayIdx}"][data-date="${dateKey(dates[dayIdx])}"]`);
+      if (!cell) return;
+
+      const startMin = toMinutes(evt.start) - HOURS_START * 60;
+      const endMin   = toMinutes(evt.end)   - HOURS_START * 60;
+      if (endMin <= 0 || startMin >= totalHours * 60) return;
+
+      const clampedStart = Math.max(0, startMin);
+      const clampedEnd   = Math.min(totalHours * 60, endMin);
+
+      const top    = (clampedStart / 60) * cellHeight;
+      const height = ((clampedEnd - clampedStart) / 60) * cellHeight;
+
+      const chip = document.createElement('div');
+      chip.className = 'event';
+      chip.style.top    = top + 'px';
+      chip.style.height = Math.max(18, height) + 'px';
+      chip.style.background = COLORS[evt.color ?? 0].bg;
+      chip.style.color       = COLORS[evt.color ?? 0].text;
+
+      const titleEl = document.createElement('div');
+      titleEl.className = 'evt-title';
+      titleEl.textContent = evt.title;
+      chip.appendChild(titleEl);
+
+      if (height > 28) {
+        const timeEl = document.createElement('div');
+        timeEl.className = 'evt-time';
+        timeEl.textContent = `${evt.start} – ${evt.end}`;
+        chip.appendChild(timeEl);
+      }
+
+      chip.addEventListener('click', e => { e.stopPropagation(); openModal(evt.id); });
+      cell.appendChild(chip);
+    });
+  });
+
+  renderStats(dates);
+}
+
+function getEventDates(evt, dates) {
+  const result = [];
+  if (evt.repeat === 'daily') {
+    dates.forEach((_, i) => result.push(i));
+  } else if (evt.repeat === 'weekday') {
+    [0,1,2,3,4].forEach(i => result.push(i));
+  } else if (evt.repeat === 'weekly') {
+    const idx = parseInt(evt.dayIndex);
+    if (idx >= 0 && idx < 7) result.push(idx);
+  } else {
+    // specific date
+    if (evt.date) {
+      const idx = dates.findIndex(d => dateKey(d) === evt.date);
+      if (idx !== -1) result.push(idx);
+    } else {
+      const idx = parseInt(evt.dayIndex);
+      if (idx >= 0) result.push(idx);
+    }
+  }
+  return result;
+}
+
+function renderStats(dates) {
+  const weekEvts = events.filter(e => {
+    if (e.repeat === 'daily' || e.repeat === 'weekday') return true;
+    if (e.repeat === 'weekly') return true;
+    if (e.date) return dates.some(d => dateKey(d) === e.date);
+    return true;
+  });
+
+  let totalMins = 0;
+  weekEvts.forEach(e => {
+    const occurrences = getEventDates(e, dates).length;
+    totalMins += (toMinutes(e.end) - toMinutes(e.start)) * occurrences;
+  });
+
+  const hours = Math.floor(totalMins / 60);
+  const mins  = totalMins % 60;
+
+  $('statsBar').innerHTML = `
+    <div class="stat"><div><div class="stat-num">${events.length}</div><div class="stat-label">Tổng sự kiện</div></div></div>
+    <div class="stat"><div><div class="stat-num">${weekEvts.length}</div><div class="stat-label">Sự kiện tuần này</div></div></div>
+    <div class="stat"><div><div class="stat-num">${hours}h${mins>0?mins+'m':''}</div><div class="stat-label">Tổng thời gian</div></div></div>
+  `;
+}
+
+/* ===== MODAL ===== */
+function buildColorPicker() {
+  const cp = $('colorPicker');
+  cp.innerHTML = '';
+  COLORS.forEach((c, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'color-dot' + (i === selectedColor ? ' selected' : '');
+    dot.style.background = c.bg;
+    dot.addEventListener('click', () => {
+      selectedColor = i;
+      buildColorPicker();
+    });
+    cp.appendChild(dot);
+  });
+}
+
+function buildRepeatChips() {
+  document.querySelectorAll('.repeat-chip').forEach(el => {
+    el.classList.toggle('active', el.dataset.val === selectedRepeat);
+    el.onclick = () => { selectedRepeat = el.dataset.val; buildRepeatChips(); };
+  });
+}
+
+function openModal(id, dayIdx, hour) {
+  editingId = id || null;
+  $('modalTitle').textContent = id ? 'Chỉnh Sửa Sự Kiện' : 'Thêm Sự Kiện';
+  $('deleteEvtBtn').style.display = id ? 'inline-flex' : 'none';
+
+  if (id) {
+    const evt = events.find(e => e.id === id);
+    if (!evt) return;
+    $('evtTitle').value = evt.title;
+    $('evtStart').value = evt.start;
+    $('evtEnd').value   = evt.end;
+    $('evtDay').value   = evt.dayIndex ?? 0;
+    $('evtNote').value  = evt.note || '';
+    selectedColor  = evt.color ?? 0;
+    selectedRepeat = evt.repeat || 'none';
+  } else {
+    $('evtTitle').value = '';
+    $('evtNote').value  = '';
+    $('evtDay').value   = dayIdx ?? 0;
+    $('evtStart').value = hour ? `${hour.toString().padStart(2,'0')}:00` : '08:00';
+    $('evtEnd').value   = hour ? `${(hour+1).toString().padStart(2,'0')}:00` : '09:00';
+    selectedColor  = 0;
+    selectedRepeat = 'none';
+  }
+
+  buildColorPicker();
+  buildRepeatChips();
+  $('overlay').classList.add('open');
+  $('evtTitle').focus();
+}
+
+function closeModal() {
+  $('overlay').classList.remove('open');
+  editingId = null;
+}
+
+async function saveEvent() {
+  const title    = $('evtTitle').value.trim();
+  const start    = $('evtStart').value;
+  const end      = $('evtEnd').value;
+  const dayIndex = parseInt($('evtDay').value);
+
+  if (!title) { toast('Vui lòng nhập tên sự kiện', 'error'); return; }
+  if (!start || !end) { toast('Vui lòng chọn thời gian', 'error'); return; }
+  if (toMinutes(end) <= toMinutes(start)) { toast('Giờ kết thúc phải sau giờ bắt đầu', 'error'); return; }
+
+  const dates   = getWeekDates(weekOffset);
+  const date    = dateKey(dates[dayIndex]);
+  const payload = { title, start, end, dayIndex, date, color: selectedColor, repeat: selectedRepeat, note: $('evtNote').value };
+
+  try {
+    if (editingId) {
+      const updated = await api('PUT', `/events/${editingId}`, payload);
+      const idx = events.findIndex(e => e.id === editingId);
+      if (idx !== -1) events[idx] = normalize(updated);
+      toast('Đã cập nhật sự kiện');
+    } else {
+      const created = await api('POST', '/events', payload);
+      events.push(normalize(created));
+      toast('Đã thêm sự kiện');
+    }
+    closeModal();
+    render();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+async function deleteEvent() {
+  if (!editingId) return;
+  if (!confirm('Xóa sự kiện này?')) return;
+  try {
+    await api('DELETE', `/events/${editingId}`);
+    events = events.filter(e => e.id !== editingId);
+    closeModal();
+    render();
+    toast('Đã xóa sự kiện', 'error');
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+/* ===== AUTO GENERATE ===== */
+function renderTaskTags() {
+  const list = $('taskList');
+  list.innerHTML = '';
+  autoTasks.forEach((t, i) => {
+    const tag = document.createElement('div');
+    tag.className = 'task-tag';
+    tag.innerHTML = `<span>${t}</span><span class="rm" data-i="${i}">✕</span>`;
+    tag.querySelector('.rm').addEventListener('click', () => { autoTasks.splice(i, 1); renderTaskTags(); });
+    list.appendChild(tag);
+  });
+}
+
+function addAutoTask() {
+  const val = $('taskInput').value.trim();
+  if (!val) return;
+  autoTasks.push(val);
+  $('taskInput').value = '';
+  renderTaskTags();
+}
+
+async function generateSchedule() {
+  if (autoTasks.length === 0) { toast('Thêm ít nhất 1 công việc', 'error'); return; }
+
+  const startM    = toMinutes($('autoStart').value);
+  const endM      = toMinutes($('autoEnd').value);
+  const duration  = parseInt($('autoDuration').value);
+  const breakMins = parseInt($('autoBreak').value) || 0;
+  const daysMode  = $('autoDays').value;
+
+  if (endM <= startM) { toast('Giờ kết thúc phải sau giờ bắt đầu', 'error'); return; }
+
+  const dates = getWeekDates(weekOffset);
+  let dayIndices = [];
+  if (daysMode === 'all')     dayIndices = [0,1,2,3,4,5,6];
+  if (daysMode === 'weekday') dayIndices = [0,1,2,3,4];
+  if (daysMode === 'weekend') dayIndices = [5,6];
+
+  const targetDates = dayIndices.map(di => dateKey(dates[di]));
+
+  // Xóa auto-gen cũ trên server và local cache
+  try {
+    await api('DELETE', '/events', { dates: targetDates, autoGenOnly: true });
+    events = events.filter(e => !e.autoGen || !targetDates.includes(e.date));
+  } catch {}
+
+  const PALETTE_CYCLE = [0,1,2,3,4,5,6,7,8,9];
+  let taskIdx = 0;
+  const newEvents = [];
+
+  dayIndices.forEach(dayIdx => {
+    let slotStart = startM;
+    const date = dateKey(dates[dayIdx]);
+    while (slotStart + duration <= endM) {
+      newEvents.push({
+        title:    autoTasks[taskIdx % autoTasks.length],
+        start:    fromMinutes(slotStart),
+        end:      fromMinutes(slotStart + duration),
+        dayIndex: dayIdx,
+        date,
+        color:    PALETTE_CYCLE[taskIdx % PALETTE_CYCLE.length],
+        repeat:   'none',
+        note:     '',
+        autoGen:  true,
+      });
+      taskIdx++;
+      slotStart += duration + breakMins;
+    }
+  });
+
+  try {
+    const created = await api('POST', '/events/batch', { events: newEvents });
+    events.push(...created.map(normalize));
+    render();
+    toast(`Đã tạo lịch cho ${dayIndices.length} ngày!`);
+    exportJSON(true);
+    toast('File JSON đã được tải xuống tự động');
+  } catch (err) {
+    toast('Lỗi tạo lịch: ' + err.message, 'error');
+  }
+}
+
+/* ===== EVENTS ===== */
+$('addEventBtn').addEventListener('click', () => openModal(null, 0, 8));
+$('cancelBtn').addEventListener('click', closeModal);
+$('saveEvtBtn').addEventListener('click', saveEvent);
+$('deleteEvtBtn').addEventListener('click', deleteEvent);
+$('overlay').addEventListener('click', e => { if (e.target === $('overlay')) closeModal(); });
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && $('overlay').classList.contains('open')) saveEvent();
+});
+
+$('prevWeekBtn').addEventListener('click', () => { weekOffset--; render(); });
+$('nextWeekBtn').addEventListener('click', () => { weekOffset++; render(); });
+$('todayBtn').addEventListener('click',   () => { weekOffset = 0; render(); });
+
+$('clearWeekBtn').addEventListener('click', async () => {
+  if (!confirm('Xóa tất cả sự kiện trong tuần này?')) return;
+  const dates    = getWeekDates(weekOffset);
+  const dateKeys = dates.map(dateKey);
+  try {
+    await api('DELETE', '/events', { dates: dateKeys });
+    events = events.filter(e => e.repeat && e.repeat !== 'none');
+    render();
+    toast('Đã xóa lịch tuần này', 'error');
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+});
+
+$('toggleAutoBtn').addEventListener('click', () => {
+  const p = $('autoPanel');
+  p.style.display = p.style.display === 'none' ? 'block' : 'none';
+});
+
+$('addTaskBtn').addEventListener('click', addAutoTask);
+$('taskInput').addEventListener('keydown', e => { if (e.key === 'Enter') addAutoTask(); });
+$('generateBtn').addEventListener('click', generateSchedule);
+
+$('exportJsonBtn').addEventListener('click', () => exportJSON(false));
+$('importJsonInput').addEventListener('change', e => {
+  importJSON(e.target.files[0]);
+  e.target.value = '';
+});
+
+/* ===== AUTH GUARD + USER CHIP ===== */
+function renderUserChip(user) {
+  const avatar = user.avatar || '🧑';
+  const name   = user.name   || user.username || 'Người dùng';
+
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'position:relative;';
+
+  const chip = document.createElement('div');
+  chip.style.cssText = 'display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:24px;padding:6px 14px 6px 8px;font-size:.85rem;cursor:pointer;transition:border-color .2s;user-select:none;';
+  chip.innerHTML = `<span style="font-size:1.2rem">${avatar}</span><span style="color:var(--text-muted)">${name}</span><span style="color:var(--text-muted);font-size:.75rem">▾</span>`;
+  chip.addEventListener('mouseenter', () => chip.style.borderColor = 'var(--accent)');
+  chip.addEventListener('mouseleave', () => chip.style.borderColor = 'var(--border)');
+
+  const menu = document.createElement('div');
+  menu.style.cssText = 'display:none;position:absolute;top:100%;right:0;margin-top:6px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:200;min-width:160px;';
+  menu.innerHTML = `
+    <div style="padding:10px 12px 8px;border-bottom:1px solid var(--border);margin-bottom:4px;">
+      <div style="font-weight:700;color:var(--text)">${avatar} ${name}</div>
+      <div style="font-size:.75rem;color:var(--text-muted)">@${user.username}</div>
+    </div>
+    <div id="logoutItem" style="padding:8px 12px;border-radius:7px;cursor:pointer;font-size:.85rem;color:var(--danger);display:flex;align-items:center;gap:8px;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Đăng Xuất
+    </div>`;
+
+  const logoutItem = menu.querySelector('#logoutItem');
+  logoutItem.addEventListener('mouseenter', () => logoutItem.style.background = 'rgba(239,68,68,.1)');
+  logoutItem.addEventListener('mouseleave', () => logoutItem.style.background = '');
+  logoutItem.addEventListener('click', () => {
+    localStorage.removeItem('sc_token');
+    sessionStorage.removeItem('sc_token');
+    window.location.replace('login.html');
+  });
+
+  chip.addEventListener('click', () => {
+    menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+  });
+  document.addEventListener('click', e => {
+    if (!wrap.contains(e.target)) menu.style.display = 'none';
+  });
+
+  wrap.appendChild(chip);
+  wrap.appendChild(menu);
+  document.querySelector('.header-actions').prepend(wrap);
+}
+
+/* ===== INIT ===== */
+async function init() {
+  try {
+    const user = await api('GET', '/auth/me');
+    renderUserChip(user);
+    await loadEvents();
+    render();
+  } catch {
+    window.location.replace('login.html');
+  }
+}
+init();
+</script>
+</body>
+</html>
